@@ -1,31 +1,25 @@
-import MainContent from "@/app/components/MainContent"
-import Hero from "./components/Hero"
-import GooeyNav from "@/app/components/GooevyNav";
+import Navbar from "@/app/components/layout/Navbar";
+import Footer from "@/app/components/layout/Footer";
+import Hero from "@/app/components/sections/Hero";
+import About from "@/app/components/sections/About";
+import Experience from "@/app/components/sections/Experience";
+import Skills from "@/app/components/sections/Skills";
+import Projects from "@/app/components/sections/Projects";
+import Contact from "@/app/components/sections/Contact";
 
 export default function Home() {
-
-const items = [
-  { label: "Sobre Mim", href: "#about-me" },
-  { label: "Skills", href: "#skills" },
-  { label: "Projetos", href: "#projects" },
-];
-
   return (
     <>
-        <div className="flex justify-center items-center mt-5">
-          <GooeyNav
-            items={items}
-            particleCount={15}
-            particleDistances={[90, 10]}
-            particleR={100}
-            initialActiveIndex={0}
-            animationTime={600}
-            timeVariance={300}
-            colors={[1, 2, 3, 1, 2, 3, 1, 4]}          
-          />
-        </div>
-      <Hero />
-      <MainContent />
+      <Navbar />
+      <main id="conteudo" className="relative z-10">
+        <Hero />
+        <About />
+        <Experience />
+        <Skills />
+        <Projects />
+        <Contact />
+      </main>
+      <Footer />
     </>
   );
 }

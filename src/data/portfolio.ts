@@ -41,47 +41,24 @@ export type SectionId = (typeof navItems)[number]["id"];
 /* Sobre mim                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export const highlights = [
-  {
-    value: 48,
-    suffix: "×",
-    decimals: 0,
-    label: "mais atualizações",
-    detail: "Monitoramento de pendências documentais automatizado: varreduras a cada 30 min no lugar de 24 h.",
-  },
-  {
-    value: 97.9,
-    suffix: "%",
-    decimals: 1,
-    label: "menos intervalo entre consultas",
-    detail: "Redução do intervalo de 24 horas entre varreduras na plataforma integrada ao ERP.",
-  },
-  {
-    value: 10,
-    suffix: "",
-    decimals: 0,
-    label: "setores com dashboards",
-    detail: "Dashboards gerenciais e KPIs no Power BI, consolidando dados de SQL, sistemas e APIs.",
-  },
-] as const;
+/** Trecho entre `{ em }` é destacado em azul. */
+export type RichText = (string | { em: string })[];
 
-export const focusAreas = [
-  "C#/.NET",
-  "Clean Architecture",
-  "Next.js",
-  "APIs REST",
-  "Integração com ERP",
-  "Automações",
-  "Dashboards & KPIs",
-  "Auditoria documental",
-] as const;
+export const aboutLead: RichText = [
+  "Sou desenvolvedor de software e estudante de Sistemas de Informação pela Universidade Santa Cecília, à frente de projetos que conectam ",
+  { em: "tecnologia" },
+  ", ",
+  { em: "inovação" },
+  " e ",
+  { em: "inteligência artificial" },
+  ".",
+];
 
-export const education = {
-  institution: "Universidade Santa Cecília (UNISANTA)",
-  course: "Sistemas de Informação",
-  detail: "8º semestre · Noturno",
-  period: "01/2023 – 12/2026 (previsão)",
-} as const;
+export const aboutParagraphs = [
+  "Idealizo, estruturo e desenvolvo soluções, transformando ideias em projetos reais por meio da engenharia de software, automação e orquestração de sistemas inteligentes.",
+  "Atualmente, atuo como Assistente de Sistemas na UNI, participando do desenvolvimento e da evolução de aplicações corporativas. Minha trajetória profissional também envolve automação de processos, análise de dados e implementação de sistemas.",
+  "Fora do ambiente profissional, gosto de explorar novas tecnologias, desenvolver projetos pessoais e aprofundar meus conhecimentos em engenharia de software e inteligência artificial.",
+] as const;
 
 export const courses = [
   { title: "Formação IA para Devs", org: "Alura" },
@@ -165,10 +142,11 @@ export const timeline: TimelineEntry[] = [
     id: "hackathon",
     kind: "education",
     period: "2024",
-    title: "Primeiro Hackathon",
+    title: "3º lugar no primeiro Hackathon",
     org: "Hackathon acadêmico",
     points: [
-      "Desenvolvimento de uma solução funcional em equipe, sob pressão e com prazo limitado — prática de arquitetura, divisão de tarefas e entrega de produto.",
+      "Conquista do 3º lugar desenvolvendo, em equipe, uma solução funcional sob pressão e com prazo limitado.",
+      "Um desafio que me tirou da zona de conforto: muito aprendizado em pouco tempo, na prática de arquitetura, divisão de tarefas e entrega de produto.",
     ],
   },
   {

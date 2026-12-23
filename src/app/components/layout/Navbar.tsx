@@ -10,6 +10,7 @@ import {
   useTransform,
 } from "motion/react";
 import { FileDown } from "lucide-react";
+import { useLenis } from "lenis/react";
 import { navItems, profile, type SectionId } from "@/data/portfolio";
 
 /* -------------------------------------------------------------------------- */
@@ -53,21 +54,23 @@ function useActiveSection() {
     };
   }, []);
 
-  /** Trava o scroll spy durante a rolagem programática, evitando que o indicador "passeie" pelos itens. */
-  const lockUntilScrollEnds = useCallback(() => {
+  /**
+   * Trava o scroll spy durante a rolagem programática, evitando que o indicador "passeie" pelos itens.
+   * Retorna a função que libera a trava (chamada ao fim da rolagem, com um timeout de segurança).
+   */
+  const lockScrollSpy = useCallback(() => {
     locked.current = true;
     if (unlockTimer.current) clearTimeout(unlockTimer.current);
 
     const release = () => {
       locked.current = false;
-      window.removeEventListener("scrollend", release);
       if (unlockTimer.current) clearTimeout(unlockTimer.current);
     };
-    window.addEventListener("scrollend", release, { once: true });
-    unlockTimer.current = setTimeout(release, 1400); // fallback para navegadores sem `scrollend`
+    unlockTimer.current = setTimeout(release, 3000);
+    return release;
   }, []);
 
-  return { active, setActive, lockUntilScrollEnds };
+  return { active, setActive, lockScrollSpy };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -76,7 +79,8 @@ function useActiveSection() {
 
 export default function Navbar() {
   const reduce = useReducedMotion();
-  const { active, setActive, lockUntilScrollEnds } = useActiveSection();
+  const { active, setActive, lockScrollSpy } = useActiveSection();
+  const lenis = useLenis();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -95,16 +99,23 @@ export default function Navbar() {
 
       setActive(id);
       setMenuOpen(false);
-      lockUntilScrollEnds();
+      const release = lockScrollSpy();
 
-      const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
-      if (id === "inicio") window.scrollTo({ top: 0, behavior });
-      else target.scrollIntoView({ behavior, block: "start" });
+      if (lenis) {
+        // A Lenis ignora scroll-margin-top: o offset reaproveita o valor definido no CSS.
+        const offset = -parseFloat(getComputedStyle(target).scrollMarginTop || "0");
+        lenis.scrollTo(id === "inicio" ? 0 : target, { offset, onComplete: release });
+      } else {
+        const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
+        if (id === "inicio") window.scrollTo({ top: 0, behavior });
+        else target.scrollIntoView({ behavior, block: "start" });
+        window.addEventListener("scrollend", release, { once: true });
+      }
 
       history.replaceState(null, "", id === "inicio" ? " " : `#${id}`);
       target.focus({ preventScroll: true });
     },
-    [reduce, setActive, lockUntilScrollEnds],
+    [reduce, setActive, lockScrollSpy, lenis],
   );
 
   return (
@@ -125,21 +136,6 @@ interface NavProps {
   active: SectionId;
   scrolled: boolean;
   onNavigate: (id: SectionId) => (event: React.MouseEvent<HTMLAnchorElement>) => void;
-}
-
-function Monogram({ onNavigate }: Pick<NavProps, "onNavigate">) {
-  return (
-    <a
-      href="#inicio"
-      onClick={onNavigate("inicio")}
-      aria-label="Murilo Amaral — voltar ao início"
-      className="group relative grid size-10 shrink-0 place-items-center rounded-full font-display text-sm font-bold tracking-tight text-white"
-    >
-      <span className="absolute inset-0 rounded-full bg-gradient-to-br from-brand-400 to-brand-700 opacity-90 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:rotate-12" />
-      <span className="absolute inset-[1px] rounded-full bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.45),transparent_55%)]" />
-      <span className="relative">MA</span>
-    </a>
-  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -210,8 +206,6 @@ function DesktopNav({ active, scrolled, onNavigate }: NavProps) {
         scrolled ? "bg-ink-900/40" : ""
       }`}
     >
-      <Monogram onNavigate={onNavigate} />
-
       <ul ref={listRef} className="relative mx-1 flex items-center">
         <motion.span
           aria-hidden
@@ -306,7 +300,8 @@ function MobileNav({ active, scrolled, open, setOpen, onNavigate }: MobileNavPro
           scrolled ? "bg-ink-900/40" : ""
         }`}
       >
-        <Monogram onNavigate={onNavigate} />
+        {/* Espaçador com a largura do botão de menu, mantendo o rótulo centralizado */}
+        <span aria-hidden className="size-10 shrink-0" />
 
         <div className="relative h-5 flex-1 overflow-hidden px-4 text-center" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>

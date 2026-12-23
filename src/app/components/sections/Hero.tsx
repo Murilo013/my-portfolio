@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import Image from "next/image";
 import {
+  type MotionValue,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -10,13 +11,56 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { ArrowDown, FileDown } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa6";
 import Typewriter from "@/app/components/ui/Typewriter";
 import { profile } from "@/data/portfolio";
 
 const WORD = "DEVELOPER";
 const ease = [0.22, 1, 0.36, 1] as const;
+const OFF = -9999;
+
+/** Letra do DEVELOPER que se ergue e acende como uma lanterna quando o cursor se aproxima. */
+function Letter({ char, index, px, py }: { char: string; index: number; px: MotionValue<number>; py: MotionValue<number> }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const near = useTransform(() => {
+    const el = ref.current;
+    if (!el) return 0;
+    const r = el.getBoundingClientRect();
+    const d = Math.hypot(px.get() - (r.left + r.width / 2), py.get() - (r.top + r.height / 2));
+    return Math.max(0, 1 - d / (r.height * 1.1));
+  });
+  const s = useSpring(near, { stiffness: 220, damping: 20 });
+  const y = useTransform(s, [0, 1], ["0em", "-0.07em"]);
+  const scale = useTransform(s, [0, 1], [1, 1.05]);
+  const mask = useTransform(() => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return "none";
+    return `radial-gradient(circle ${r.height * 0.65}px at ${px.get() - r.left}px ${py.get() - r.top}px, #000 0%, transparent 100%)`;
+  });
+
+  return (
+    <span ref={ref} className="inline-block">
+      <motion.span
+        className="inline-block"
+        initial={{ y: "60%", opacity: 0 }}
+        animate={{ y: "0%", opacity: 1 }}
+        transition={{ duration: 1.2, delay: 0.35 + index * 0.06, ease }}
+      >
+        <motion.span className="relative inline-block" style={{ y, scale }}>
+          {char}
+          <motion.span
+            aria-hidden
+            className="hero-word__glow"
+            style={{ opacity: s, maskImage: mask, WebkitMaskImage: mask }}
+          >
+            {char}
+          </motion.span>
+        </motion.span>
+      </motion.span>
+    </span>
+  );
+}
 
 export default function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -29,9 +73,22 @@ export default function Hero() {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -90]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, reduce ? 1 : 0]);
 
+  // Posição do cursor (viewport); longe da tela = nenhuma letra reage.
+  const px = useMotionValue(OFF);
+  const py = useMotionValue(OFF);
+
   return (
     <section
       ref={ref}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || reduce) return;
+        px.set(e.clientX);
+        py.set(e.clientY);
+      }}
+      onPointerLeave={() => {
+        px.set(OFF);
+        py.set(OFF);
+      }}
       id="inicio"
       tabIndex={-1}
       aria-labelledby="hero-title"
@@ -52,15 +109,7 @@ export default function Hero() {
         <div className="relative">
           <motion.div style={{ y: outlineY }} className="hero-word hero-word--outline flex">
             {WORD.split("").map((letter, i) => (
-              <motion.span
-                key={i}
-                className="inline-block"
-                initial={{ y: "60%", opacity: 0 }}
-                animate={{ y: "0%", opacity: 1 }}
-                transition={{ duration: 1.2, delay: 0.35 + i * 0.06, ease }}
-              >
-                {letter}
-              </motion.span>
+              <Letter key={i} char={letter} index={i} px={px} py={py} />
             ))}
           </motion.div>
           <motion.div
@@ -161,7 +210,6 @@ export default function Hero() {
         </div>
       </motion.div>
 
-      <ScrollCue />
     </section>
   );
 }
@@ -228,7 +276,7 @@ function SocialButton({ href, label, icon, index, external, download }: SocialBu
 
 /* -------------------------------------------------------------------------- */
 
-/** Retrato com inclinação 3D (somente com mouse) e chips flutuantes. */
+/** Retrato com inclinação 3D (somente com mouse) envolto por uma aura de luz azul. */
 function Portrait() {
   const reduce = useReducedMotion();
   const rx = useSpring(0, { stiffness: 120, damping: 18 });
@@ -256,20 +304,24 @@ function Portrait() {
 
   return (
     <motion.div
-      className="relative w-[min(72vw,330px)] [perspective:1200px] md:w-[360px] lg:w-[min(100%,430px)]"
+      className="group/portrait relative w-[min(72vw,330px)] [perspective:1200px] md:w-[360px] lg:w-[min(100%,430px)]"
       initial={{ opacity: 0, scale: 0.92, y: 30 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 1.2, delay: 0.25, ease }}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >
-      {/* Halo */}
-      <div aria-hidden className="absolute -inset-10 -z-10 rounded-full bg-brand-500/25 blur-3xl" />
+      {/* Aura: brilho cônico difuso que gira e "respira" atrás da foto */}
+      <div aria-hidden className="aura aura--glow" />
+      <div aria-hidden className="aura aura--core" />
 
       <motion.div
         style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
-        className="liquid-glass relative aspect-[4/5] overflow-hidden rounded-[2.25rem] p-2"
+        className="liquid-glass relative aspect-[4/5] rounded-[2.25rem] p-2"
       >
+        {/* Anel de luz percorrendo a borda da moldura */}
+        <div aria-hidden className="aura-ring" />
+
         <div className="relative size-full overflow-hidden rounded-[1.85rem]">
           <Image
             src="/img/me.jpeg"
@@ -279,79 +331,14 @@ function Portrait() {
             sizes="(min-width: 1024px) 430px, (min-width: 768px) 360px, 72vw"
             className="object-cover object-[50%_60%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-900/80 via-ink-900/5 to-transparent" />
-          <div className="absolute inset-0 mix-blend-overlay" style={{ background: "linear-gradient(160deg, rgb(57 153 254 / 0.35), transparent 50%)" }} />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-900/45 via-transparent to-transparent" />
+          <div
+            className="absolute inset-0 mix-blend-overlay"
+            style={{ background: "linear-gradient(160deg, rgb(57 153 254 / 0.35), transparent 50%)" }}
+          />
           <motion.div aria-hidden className="absolute inset-0" style={{ backgroundImage: glare }} />
-          <div className="absolute inset-x-5 bottom-5 flex items-end justify-between">
-            <div>
-              <p className="font-display text-xl font-semibold text-white">{profile.shortName}</p>
-              <p className="font-mono text-[0.7rem] uppercase tracking-[0.16em] text-brand-200">UNI · Grupo Rasio</p>
-            </div>
-          </div>
         </div>
       </motion.div>
-
-      <FloatingChip className="-left-6 top-10 md:-left-12" delay={1.1} floatDelay={0}>
-        <span className="text-brand-300">{"</>"}</span> C#/.NET
-      </FloatingChip>
-      <FloatingChip className="-right-4 top-[45%] md:-right-10" delay={1.25} floatDelay={1.2}>
-        <span className="text-brand-300">▲</span> Next.js
-      </FloatingChip>
-      <FloatingChip className="-left-2 bottom-20 md:-left-8" delay={1.4} floatDelay={2.1}>
-        <span className="text-brand-300">◆</span> Clean Architecture
-      </FloatingChip>
     </motion.div>
-  );
-}
-
-function FloatingChip({
-  children,
-  className,
-  delay,
-  floatDelay,
-}: {
-  children: React.ReactNode;
-  className: string;
-  delay: number;
-  floatDelay: number;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      aria-hidden
-      className={`glass absolute z-10 hidden rounded-full px-4 py-2 font-mono text-xs text-white sm:block ${className}`}
-      initial={{ opacity: 0, scale: 0.7 }}
-      animate={reduce ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1, y: [0, -8, 0] }}
-      transition={{
-        opacity: { delay, duration: 0.6 },
-        scale: { delay, type: "spring", stiffness: 260, damping: 16 },
-        y: { delay: delay + floatDelay, duration: 5, repeat: Infinity, ease: "easeInOut" },
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function ScrollCue() {
-  return (
-    <motion.a
-      href="#sobre"
-      aria-label="Rolar para a seção Sobre"
-      className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-mist transition-colors hover:text-white md:flex"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: 1.6, duration: 0.8 }}
-    >
-      <span className="font-mono text-[0.65rem] uppercase tracking-[0.3em]">Scroll</span>
-      <span className="relative h-10 w-px overflow-hidden bg-white/15">
-        <motion.span
-          className="absolute inset-x-0 top-0 h-1/2 bg-brand-400"
-          animate={{ y: ["-100%", "200%"] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        />
-      </span>
-      <ArrowDown className="size-3.5" aria-hidden />
-    </motion.a>
   );
 }

@@ -233,6 +233,15 @@ body::before {
   -webkit-text-stroke: 1.5px rgb(132 191 255 / 0.32);
 }
 
+.hero-word__glow {
+  position: absolute;
+  inset: 0;
+  color: rgb(180 216 255 / 0.18);
+  -webkit-text-stroke: 2px rgb(200 226 255 / 0.95);
+  text-shadow: 0 0 40px rgb(57 153 254 / 0.9);
+  pointer-events: none;
+}
+
 .hero-word--fill {
   background: linear-gradient(
     100deg,
@@ -290,6 +299,111 @@ body::before {
   }
 }
 
+/* Aura do retrato */
+@property --aura-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.aura {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 45%;
+  transition: opacity 0.8s var(--ease-liquid);
+}
+
+/* Halo amplo: tons de ciano, azul e índigo girando para a rotação ser perceptível */
+.aura--glow {
+  inset: -14%;
+  background: conic-gradient(
+    from var(--aura-angle),
+    #22d3ee,
+    #3999fe 18%,
+    #4f46e5 36%,
+    #1e3a8a 50%,
+    #3999fe 66%,
+    #a5f3fc 82%,
+    #22d3ee
+  );
+  filter: blur(48px);
+  opacity: 0.35;
+  animation:
+    aura-spin 12s linear infinite,
+    aura-breathe 6s ease-in-out infinite;
+}
+
+/* Núcleo luminoso logo atrás da moldura */
+.aura--core {
+  inset: -5%;
+  border-radius: 2.75rem;
+  background: radial-gradient(closest-side, rgb(125 211 252 / 0.45), rgb(57 153 254 / 0.15) 60%, transparent);
+  filter: blur(26px);
+  opacity: 0.35;
+  animation: aura-breathe 6s ease-in-out infinite reverse;
+}
+
+.group\/portrait:hover .aura--glow {
+  opacity: 0.5;
+}
+
+.group\/portrait:hover .aura--core {
+  opacity: 0.5;
+}
+
+/* Arco de luz que percorre a borda da moldura (+ cópia desfocada como brilho) */
+.aura-ring,
+.aura-ring::after {
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--aura-angle),
+    transparent 0deg,
+    transparent 190deg,
+    rgb(34 211 238 / 0.6) 260deg,
+    #ffffff 320deg,
+    rgb(57 153 254 / 0.9) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: aura-spin 5s linear infinite;
+}
+
+.aura-ring {
+  inset: -2px;
+  padding: 2.5px;
+  z-index: 2;
+}
+
+.aura-ring::after {
+  content: "";
+  inset: -6px;
+  padding: 8px;
+  filter: blur(8px);
+}
+
+@keyframes aura-spin {
+  to {
+    --aura-angle: 360deg;
+  }
+}
+
+@keyframes aura-breathe {
+  0%,
+  100% {
+    scale: 0.94;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+
 /* Grade técnica com fade nas bordas */
 .tech-grid {
   background-image:
@@ -311,7 +425,7 @@ body::before {
 }
 
 /* Contorno tipográfico para títulos de seção gigantes */
-.outline-title {
+@utility outline-title {
   color: transparent;
   -webkit-text-stroke: 1px rgb(132 191 255 / 0.35);
 }

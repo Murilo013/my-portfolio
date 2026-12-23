@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import MotionProvider from "@/app/components/ui/MotionProvider";
+import SmoothScroll from "@/app/components/ui/SmoothScroll";
 import { SITE_URL, profile } from "@/data/portfolio";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 // Fontes variáveis hospedadas localmente (subset latin, cobre acentuação do português).
@@ -107,7 +109,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Pular para o conteúdo
         </a>
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <SmoothScroll>{children}</SmoothScroll>
+        </MotionProvider>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

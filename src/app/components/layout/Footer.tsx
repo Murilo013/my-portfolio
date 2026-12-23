@@ -10,7 +10,6 @@ export default function Footer() {
         <p>
           © {year} {profile.name}. Todos os direitos reservados.
         </p>
-        <p className="font-mono text-xs">Next.js · Tailwind CSS · Motion</p>
         <a
           href="#inicio"
           className="group inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-white transition-colors hover:border-brand-400/60 hover:bg-brand-500/10"
